@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Into The Edit Verse — Spider-Man Football Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@300;400;500;600;700;900&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;cursor:none !important}
+:root{
+  --red:#E23636;--blue:#1B4FD8;--dark:#060A12;--dark2:#0D1220;
+  --dark3:#141928;--dark4:#1C2235;--gold:#FFD700;
+  --text:#F0F4FF;--muted:#6B7A99;--border:#1E2740;
+}
+html{scroll-behavior:smooth}
+
+/* CURSOR */
+#cdot{position:fixed;width:10px;height:10px;background:var(--red);border-radius:50%;pointer-events:none;z-index:999999;transform:translate(-50%,-50%);box-shadow:0 0 8px rgba(226,54,54,0.9),0 0 20px rgba(226,54,54,0.4)}
+#cring{position:fixed;width:30px;height:30px;border:2px solid rgba(226,54,54,0.5);border-radius:50%;pointer-events:none;z-index:999998;transform:translate(-50%,-50%);transition:all .15s ease}
+#wcanvas{position:fixed;inset:0;pointer-events:none;z-index:999990}
+
+/* MARVEL GLOSSY BACKGROUND */
+body{
+  background:var(--dark);
+  color:var(--text);
+  font-family:'Barlow',sans-serif;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ANIMATED MARVEL BACKGROUND */
+.marvel-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -20%,rgba(226,54,54,0.15) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 100% 50%,rgba(27,79,216,0.1) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 0% 100%,rgba(226,54,54,0.08) 0%,transparent 60%),
+    linear-gradient(180deg,#060A12 0%,#0a0f1e 50%,#060A12 100%);
+  animation:bgPulse 6s ease-in-out infinite alternate;
+}
+
+@keyframes bgPulse{
+  0%{opacity:1}
+  100%{opacity:0.85}
+}
+
+/* GLOSSY WEB GRID */
+.web-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(226,54,54,0.06) 60px),
+    repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(226,54,54,0.06) 60px),
+    repeating-linear-gradient(45deg,transparent,transparent 29px,rgba(27,79,216,0.02) 30px),
+    repeating-linear-gradient(-45deg,transparent,transparent 29px,rgba(27,79,216,0.02) 30px);
+}
+
+/* HALFTONE DOTS */
+.halftone{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  opacity:.02;
+  background-image:radial-gradient(circle,rgba(255,255,255,0.9) 1px,transparent 1px);
+  background-size:16px 16px;
+}
+
+/* GLOSSY GLASS OVERLAY */
+.glass-overlay{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,0.02) 0%,transparent 50%,rgba(226,54,54,0.02) 100%);
+}
+
+/* FLOATING PARTICLES */
+.particle{
+  position:fixed;
+  width:3px;height:3px;
+  background:var(--red);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:1;
+  animation:float linear infinite;
+  opacity:.4;
+}
+@keyframes float{
+  0%{transform:translateY(100vh) rotate(0deg);opacity:0}
+  10%{opacity:.4}
+  90%{opacity:.4}
+  100%{transform:translateY(-100px) rotate(720deg);opacity:0}
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 48px;
+  background:rgba(6,10,18,0.7);
+  backdrop-filter:blur(30px) saturate(150%);
+  -webkit-backdrop-filter:blur(30px) saturate(150%);
+  border-bottom:1px solid rgba(226,54,54,0.3);
+  box-shadow:0 4px 30px rgba(226,54,54,0.1),inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.logo{font-family:'Bangers',cursive;font-size:20px;letter-spacing:3px;color:var(--text)}
+.logo em{color:var(--red);font-style:normal}
+
+.nav-links{display:flex;gap:6px;align-items:center}
+
+.nav-tab{
+  font-size:11px;font-weight:700;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;
+  text-decoration:none;padding:8px 16px;
+  border:1px solid transparent;
+  border-radius:4px;
+  transition:all .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.nav-tab::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(226,54,54,0.15),rgba(27,79,216,0.1));
+  opacity:0;transition:opacity .2s;
+}
+
+.nav-tab:hover{
+  color:var(--text);
+  border-color:rgba(226,54,54,0.4);
+  box-shadow:0 0 15px rgba(226,54,54,0.2),inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.nav-tab:hover::before{opacity:1}
+
+.nav-cta{
+  background:linear-gradient(135deg,var(--red),#c0392b);
+  color:#fff;border:none;padding:10px 22px;
+  font-size:11px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;text-decoration:none;
+  display:inline-block;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:all .2s;
+  box-shadow:0 4px 15px rgba(226,54,54,0.3);
+}
+.nav-cta:hover{box-shadow:0 6px 25px rgba(226,54,54,0.5);transform:translateY(-1px)}
+
+/* HERO */
+.hero{
+  min-height:100vh;display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  padding:120px 48px 80px;
+  position:relative;overflow:hidden;gap:40px;z-index:1;
+}
+
+.hero-left{position:relative;z-index:2}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:10px;
+  background:rgba(226,54,54,0.08);
+  border:1px solid rgba(226,54,54,0.3);
+  border-left:3px solid var(--red);
+  padding:8px 16px;
+  font-size:11px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--red);margin-bottom:20px;
+  backdrop-filter:blur(10px);
+  box-shadow:0 4px 15px rgba(226,54,54,0.1);
+}
+
+.dot{width:6px;height:6px;background:var(--red);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.5)}}
+
+h1{font-family:'Bangers',cursive;font-size:clamp(64px,9vw,110px);line-height:.9;letter-spacing:3px;margin-bottom:6px}
+h1 .l1{color:var(--text);text-shadow:3px 3px 0 rgba(226,54,54,0.2);display:block}
+h1 .l2{color:var(--red);-webkit-text-stroke:1px #900;display:block;text-shadow:0 0 30px rgba(226,54,54,0.5)}
+h1 .l3{color:transparent;-webkit-text-stroke:2px var(--blue);display:block;filter:drop-shadow(0 0 10px rgba(27,79,216,0.6))}
+
+.verse-tag{font-family:'Bangers',cursive;font-size:clamp(13px,2vw,20px);letter-spacing:4px;color:var(--gold);margin-bottom:16px;text-shadow:0 0 20px rgba(255,215,0,0.3)}
+.hero-desc{font-size:15px;color:var(--muted);line-height:1.7;font-weight:300;max-width:460px;margin-bottom:32px}
+.hero-desc strong{color:var(--text);font-weight:700}
+
+.stats-row{display:flex;gap:0;margin-bottom:28px;position:relative;width:fit-content}
+.stats-row::before{content:'STATS';position:absolute;top:-11px;left:12px;font-family:'Bangers',cursive;font-size:11px;letter-spacing:2px;color:var(--red);background:var(--dark);padding:0 6px}
+.stat-b{
+  padding:14px 20px;border-right:1px solid rgba(226,54,54,0.15);text-align:center;
+  background:rgba(226,54,54,0.05);
+  border-top:1px solid rgba(226,54,54,0.2);
+  border-bottom:1px solid rgba(226,54,54,0.2);
+  backdrop-filter:blur(10px);
+}
+.stat-b:first-child{border-left:2px solid var(--red);border-radius:2px 0 0 2px}
+.stat-b:last-child{border-right:2px solid var(--red);border-radius:0 2px 2px 0}
+.stat-n{font-family:'Bangers',cursive;font-size:34px;line-height:1;color:var(--text);letter-spacing:1px}
+.stat-n em{color:var(--red);font-style:normal}
+.stat-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;font-weight:600}
+
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn-r{
+  background:linear-gradient(135deg,var(--red),#c0392b);
+  color:#fff;border:none;padding:15px 34px;
+  font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  text-decoration:none;display:inline-block;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+  transition:all .2s;
+  box-shadow:0 4px 20px rgba(226,54,54,0.3);
+}
+.btn-r:hover{box-shadow:0 8px 30px rgba(226,54,54,0.5);transform:translateY(-2px)}
+
+.btn-o{
+  background:rgba(27,79,216,0.1);color:var(--text);
+  border:2px solid rgba(27,79,216,0.5);
+  padding:13px 30px;font-size:13px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  text-decoration:none;display:inline-block;
+  clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+  transition:all .2s;backdrop-filter:blur(10px);
+}
+.btn-o:hover{border-color:var(--red);color:var(--red);transform:translateY(-2px);box-shadow:0 4px 20px rgba(226,54,54,0.2)}
+
+/* HERO IMAGE */
+.hero-img-wrap{
+  position:relative;z-index:2;
+  border:2px solid rgba(226,54,54,0.4);
+  box-shadow:0 0 40px rgba(226,54,54,0.25),0 0 80px rgba(226,54,54,0.1),inset 0 1px 0 rgba(255,255,255,0.05);
+  overflow:hidden;
+  border-radius:4px;
+  backdrop-filter:blur(5px);
+}
+
+.hero-img-wrap::before{
+  content:'🕷️ NOW EDITING';
+  position:absolute;top:12px;left:12px;z-index:3;
+  font-family:'Bangers',cursive;font-size:11px;letter-spacing:3px;
+  color:var(--red);background:rgba(6,10,18,0.85);
+  padding:4px 10px;border:1px solid rgba(226,54,54,0.4);
+  backdrop-filter:blur(10px);
+}
+
+.hero-img-wrap::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(226,54,54,0.05) 0%,transparent 50%,rgba(27,79,216,0.05) 100%);
+  pointer-events:none;z-index:2;
+}
+
+.hero-studio-img{width:100%;display:block;filter:brightness(0.92) contrast(1.05) saturate(1.1)}
+
+/* DIVIDER */
+.web-div{
+  height:4px;position:relative;z-index:1;
+  background:linear-gradient(90deg,var(--blue),var(--red),var(--gold),var(--red),var(--blue));
+  overflow:hidden;
+}
+.web-div::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent);animation:sh 2s infinite}
+@keyframes sh{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* TICKER */
+.ticker{background:linear-gradient(90deg,#900,var(--red),#900);padding:10px 0;overflow:hidden;white-space:nowrap;z-index:1;position:relative;box-shadow:0 4px 20px rgba(226,54,54,0.3)}
+.ticker-inner{display:inline-flex;animation:tick 28s linear infinite}
+.t-item{font-family:'Bangers',cursive;font-size:14px;letter-spacing:3px;color:#fff;padding:0 18px;text-shadow:1px 1px 0 rgba(0,0,0,0.3)}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* PROOF BAR */
+.proof-bar{background:rgba(13,18,32,0.8);border-top:2px solid rgba(226,54,54,0.3);border-bottom:2px solid rgba(226,54,54,0.3);padding:40px 48px;z-index:1;position:relative;backdrop-filter:blur(20px)}
+.proof-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:rgba(30,39,64,0.5);border:1px solid rgba(30,39,64,0.8)}
+.proof-item{
+  background:rgba(13,18,32,0.6);padding:22px 14px;text-align:center;
+  transition:background .2s;backdrop-filter:blur(10px);
+}
+.proof-item:hover{background:rgba(226,54,54,0.08)}
+.proof-val{font-family:'Bangers',cursive;font-size:44px;line-height:1;margin-bottom:5px;letter-spacing:1px}
+.proof-val em{color:var(--red);font-style:normal}
+.proof-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;line-height:1.4;font-weight:600}
+
+/* SECTIONS */
+section{padding:80px 48px;position:relative;z-index:1}
+.sec-tag{display:inline-flex;align-items:center;gap:8px;font-family:'Bangers',cursive;font-size:12px;letter-spacing:.15em;color:var(--red);margin-bottom:10px}
+.sec-tag::before{content:'◆';color:var(--red)}
+h2{font-family:'Bangers',cursive;font-size:clamp(44px,7vw,80px);line-height:.95;letter-spacing:3px;color:var(--text)}
+h2 em{color:var(--red);font-style:normal}
+
+/* ===== WORK SECTION WITH TABS ===== */
+.work-section{background:rgba(13,18,32,0.6);border-top:2px solid rgba(226,54,54,0.2);backdrop-filter:blur(20px)}
+
+.work-tabs{
+  display:flex;gap:0;margin:32px 0 24px;
+  border:1px solid rgba(226,54,54,0.3);
+  width:fit-content;
+  overflow:hidden;
+  border-radius:4px;
+  box-shadow:0 4px 20px rgba(226,54,54,0.15);
+}
+
+.work-tab{
+  padding:12px 32px;
+  font-family:'Bangers',cursive;
+  font-size:16px;letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  background:rgba(13,18,32,0.8);
+  border:none;cursor:none;
+  transition:all .25s;
+  position:relative;overflow:hidden;
+  border-right:1px solid rgba(226,54,54,0.2);
+}
+.work-tab:last-child{border-right:none}
+
+.work-tab::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(226,54,54,0.15),rgba(27,79,216,0.1));
+  opacity:0;transition:opacity .25s;
+}
+
+.work-tab.active{
+  color:#fff;
+  background:linear-gradient(135deg,rgba(226,54,54,0.2),rgba(226,54,54,0.05));
+  border-bottom:2px solid var(--red);
+  text-shadow:0 0 10px rgba(226,54,54,0.5);
+}
+.work-tab.active::before{opacity:1}
+.work-tab:hover:not(.active){color:var(--text)}
+.work-tab:hover::before{opacity:0.5}
+
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* THUMBNAILS TAB */
+.thumb-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:3px;background:rgba(226,54,54,0.3);
+  border:2px solid rgba(226,54,54,0.3);
+  box-shadow:0 8px 30px rgba(226,54,54,0.15);
+}
+
+.thumb-card{
+  background:var(--dark3);position:relative;overflow:hidden;
+  transition:transform .3s;aspect-ratio:9/16;
+}
+.thumb-card:hover{transform:scale(1.03);z-index:2}
+.thumb-card::before{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,rgba(6,10,18,0.95) 100%);z-index:1}
+.thumb-overlay{position:absolute;inset:0;background:rgba(226,54,54,0.12);display:flex;align-items:center;justify-content:center;z-index:3;opacity:0;transition:opacity .2s;backdrop-filter:blur(2px)}
+.thumb-card:hover .thumb-overlay{opacity:1}
+.thumb-overlay span{font-family:'Bangers',cursive;font-size:16px;letter-spacing:3px;color:#fff;border:2px solid #fff;padding:5px 12px}
+.thumb-img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-info{position:absolute;bottom:0;left:0;right:0;padding:10px;z-index:2}
+.thumb-views{font-family:'Bangers',cursive;font-size:20px;letter-spacing:1px;color:var(--red);text-shadow:1px 1px 0 #000}
+.thumb-ttl{font-size:10px;font-weight:700;color:rgba(255,255,255,0.65);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+
+/* VIDEOS TAB */
+.videos-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:16px;
+}
+
+.video-card{
+  background:rgba(13,18,32,0.8);
+  border:1px solid rgba(226,54,54,0.2);
+  border-radius:4px;overflow:hidden;
+  transition:all .25s;
+  backdrop-filter:blur(10px);
+}
+.video-card:hover{border-color:rgba(226,54,54,0.5);box-shadow:0 8px 30px rgba(226,54,54,0.15);transform:translateY(-2px)}
+
+.video-embed{position:relative;width:100%;padding-bottom:56.25%;background:var(--dark3)}
+.video-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+
+.video-thumb-link{
+  display:block;position:relative;
+  aspect-ratio:16/9;overflow:hidden;
+  background:var(--dark3);
+}
+.video-thumb-link img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.video-thumb-link:hover img{transform:scale(1.05)}
+.play-btn{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(226,54,54,0.2);
+  opacity:0;transition:opacity .2s;
+}
+.video-thumb-link:hover .play-btn{opacity:1}
+.play-btn span{font-size:48px}
+
+.video-info{padding:16px}
+.video-title{font-family:'Bangers',cursive;font-size:20px;letter-spacing:1px;color:var(--text);margin-bottom:6px}
+.video-stats{display:flex;gap:12px;flex-wrap:wrap}
+.video-stat{font-size:11px;font-weight:700;color:var(--red);letter-spacing:.04em;background:rgba(226,54,54,0.08);padding:3px 8px;border:1px solid rgba(226,54,54,0.2)}
+
+/* SERVICES */
+.services-section{border-top:2px solid rgba(226,54,54,0.2)}
+.svcs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:rgba(30,39,64,0.3);margin-top:40px}
+.svc{
+  background:rgba(13,18,32,0.7);
+  padding:34px 26px;position:relative;overflow:hidden;
+  transition:all .25s;border-left:3px solid transparent;
+  backdrop-filter:blur(15px);
+}
+.svc:hover{
+  background:rgba(20,25,40,0.9);border-left-color:var(--red);
+  box-shadow:inset 0 0 30px rgba(226,54,54,0.05);
+}
+.svc-bg-num{font-family:'Bangers',cursive;font-size:80px;color:rgba(226,54,54,0.04);position:absolute;top:10px;right:10px;line-height:1;pointer-events:none}
+.svc-icon{font-size:26px;margin-bottom:12px}
+.svc-name{font-family:'Bangers',cursive;font-size:25px;letter-spacing:2px;margin-bottom:8px;line-height:1}
+.svc-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.svc-price{font-family:'Bangers',cursive;font-size:44px;color:var(--red);line-height:1;letter-spacing:1px;text-shadow:0 0 20px rgba(226,54,54,0.3)}
+.svc-price small{font-size:13px;color:var(--muted);font-family:'Barlow',sans-serif;font-weight:400}
+
+/* HIRE ME BUTTON with payment sound */
+.hire-btn{
+  display:block;width:100%;margin-top:12px;
+  background:linear-gradient(135deg,rgba(226,54,54,0.15),rgba(226,54,54,0.05));
+  border:1px solid rgba(226,54,54,0.3);
+  color:var(--red);padding:10px;
+  font-family:'Bangers',cursive;font-size:13px;letter-spacing:2px;
+  text-transform:uppercase;text-align:center;text-decoration:none;
+  transition:all .2s;cursor:none;
+}
+.hire-btn:hover{background:rgba(226,54,54,0.2);box-shadow:0 4px 15px rgba(226,54,54,0.2)}
+
+/* ABOUT */
+.about-section{position:relative;overflow:hidden;border-top:2px solid rgba(226,54,54,0.2)}
+.about-bg{position:absolute;inset:0;background:url('spidey_dark.jpg') center/cover no-repeat;opacity:.12;filter:saturate(0.4)}
+.about-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(6,10,18,0.97) 40%,rgba(6,10,18,0.88) 100%)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start;margin-top:40px;position:relative;z-index:1}
+.about-box{
+  background:rgba(13,18,32,0.7);border:2px solid rgba(226,54,54,0.3);
+  padding:28px;position:relative;backdrop-filter:blur(20px);
+  box-shadow:0 8px 30px rgba(226,54,54,0.1),inset 0 1px 0 rgba(255,255,255,0.03);
+}
+.about-box::before{content:'ORIGIN STORY';position:absolute;top:-12px;left:14px;font-family:'Bangers',cursive;font-size:12px;letter-spacing:2px;color:var(--red);background:var(--dark2);padding:0 8px}
+.about-box p{font-size:14px;color:var(--muted);line-height:1.8;font-weight:300;margin-bottom:14px}
+.about-box p:last-child{margin-bottom:0}
+.about-box strong{color:var(--text);font-weight:700}
+.skill-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:rgba(13,18,32,0.6);border:1px solid rgba(30,39,64,0.8);border-left:3px solid var(--red);margin-bottom:5px;backdrop-filter:blur(10px);transition:all .2s}
+.skill-row:hover{background:rgba(226,54,54,0.05);box-shadow:0 2px 10px rgba(226,54,54,0.1)}
+.skill-name{font-size:13px;font-weight:700;letter-spacing:.03em}
+.skill-badge{font-family:'Bangers',cursive;font-size:12px;letter-spacing:.08em;color:var(--red)}
+
+/* CONTACT */
+.contact-section{border-top:2px solid rgba(226,54,54,0.3);overflow:hidden}
+.contact-glow{position:absolute;top:0;right:0;width:500px;height:500px;background:radial-gradient(circle,rgba(226,54,54,0.08) 0%,transparent 70%);pointer-events:none}
+.contact-inner{max-width:680px;position:relative;z-index:1}
+.contact-headline{font-family:'Bangers',cursive;font-size:clamp(28px,5vw,60px);letter-spacing:3px;line-height:1;margin-bottom:14px}
+.contact-headline em{color:var(--red);font-style:normal}
+.contact-sub{font-size:15px;color:var(--muted);line-height:1.7;font-weight:300;margin-bottom:32px;max-width:480px}
+.email-big{font-family:'Bangers',cursive;font-size:clamp(16px,3vw,34px);letter-spacing:2px;color:var(--text);display:block;margin-bottom:24px;cursor:none;transition:all .2s;text-decoration:none;word-break:break-all}
+.email-big:hover{color:var(--red);text-shadow:0 0 20px rgba(226,54,54,0.4)}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:28px}
+.c-card{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(13,18,32,0.7);
+  border:1px solid rgba(30,39,64,0.8);
+  padding:15px 18px;text-decoration:none;color:var(--text);
+  transition:all .2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  backdrop-filter:blur(10px);cursor:none;
+}
+.c-card:hover{border-color:rgba(226,54,54,0.5);background:rgba(226,54,54,0.08);box-shadow:0 4px 20px rgba(226,54,54,0.15)}
+.c-icon{font-size:18px}
+.c-lbl{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:2px}
+.c-val{font-size:12px;font-weight:700;letter-spacing:.02em}
+
+/* PAYMENT BUTTON */
+.payment-btn{
+  display:inline-flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,var(--red),#c0392b);
+  color:#fff;border:none;padding:18px 48px;
+  font-family:'Bangers',cursive;font-size:18px;letter-spacing:3px;
+  text-transform:uppercase;text-decoration:none;
+  clip-path:polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%);
+  transition:all .2s;cursor:none;
+  box-shadow:0 6px 30px rgba(226,54,54,0.4);
+}
+.payment-btn:hover{box-shadow:0 10px 40px rgba(226,54,54,0.6);transform:translateY(-3px)}
+
+footer{padding:20px 48px;border-top:2px solid rgba(226,54,54,0.3);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:rgba(6,10,18,0.9);position:relative;z-index:1;backdrop-filter:blur(20px)}
+.f-logo{font-family:'Bangers',cursive;font-size:14px;letter-spacing:3px;color:var(--muted)}
+.f-logo em{color:var(--red);font-style:normal}
+.f-copy{font-size:11px;color:var(--muted);letter-spacing:.04em}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:linear-gradient(135deg,var(--red),#c0392b);color:#fff;padding:12px 24px;font-family:'Bangers',cursive;font-size:16px;letter-spacing:2px;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;box-shadow:0 4px 20px rgba(226,54,54,0.4)}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* FADE */
+.fade{opacity:0;transform:translateY(20px);animation:fu .6s forwards}
+@keyframes fu{to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}.d4{animation-delay:.4s}
+
+@media(max-width:1024px){.hero{grid-template-columns:1fr}.work-tabs{width:100%}.thumb-grid{grid-template-columns:repeat(2,1fr)}.svcs-grid{grid-template-columns:1fr 1fr}.proof-grid{grid-template-columns:repeat(3,1fr)}.videos-grid{grid-template-columns:1fr}}
+@media(max-width:768px){nav{padding:14px 20px}.hero{padding:100px 20px 60px}section{padding:60px 20px}.proof-bar{padding:40px 20px}.svcs-grid{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr;gap:28px}.c-grid{grid-template-columns:1fr}footer{padding:16px 20px}.stats-row{flex-wrap:wrap}.work-tab{padding:10px 20px;font-size:13px}}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--dark)}::-webkit-scrollbar-thumb{background:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="marvel-bg"></div>
+<div class="web-grid"></div>
+<div class="halftone"></div>
+<div class="glass-overlay"></div>
+<canvas id="wcanvas"></canvas>
+<div id="cdot"></div>
+<div id="cring"></div>
+<div class="toast" id="toast">⚡ COPIED!</div>
+
+<!-- PARTICLES -->
+<div id="particles"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🕷️ INTO THE <em>EDIT</em> VERSE</div>
+  <div class="nav-links">
+    <a href="#work" class="nav-tab">Work</a>
+    <a href="#services" class="nav-tab">Services</a>
+    <a href="#about" class="nav-tab">About</a>
+    <a href="#contact" class="nav-tab">Contact</a>
+    <a href="https://www.youtube.com/@BeyondThePitch702" target="_blank" class="nav-cta">▶ Watch Channel</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge fade d1"><span class="dot"></span>Your Friendly Neighbourhood Football Editor</div>
+    <h1 class="fade d2">
+      <span class="l1">INTO</span>
+      <span class="l2">THE EDIT</span>
+      <span class="l3">VERSE</span>
+    </h1>
+    <div class="verse-tag fade d2">⚽ SPIDER-MAN × FOOTBALL × BEYOND THE PITCH 🕷️</div>
+    <p class="hero-desc fade d3">Scripts. Edits. Thumbnails. <strong>3M views in 20 days.</strong> Ball Blitz style. FutVibes energy. Built for US audiences. Engineered to stop scrolls and start comment wars.</p>
+    <div class="stats-row fade d3">
+      <div class="stat-b"><div class="stat-n">3<em>M+</em></div><div class="stat-l">Views 20 Days</div></div>
+      <div class="stat-b"><div class="stat-n">82<em>K</em></div><div class="stat-l">Single Video</div></div>
+      <div class="stat-b"><div class="stat-n">85<em>+</em></div><div class="stat-l">Subs 24hrs</div></div>
+      <div class="stat-b"><div class="stat-n">50<em>K</em></div><div class="stat-l">Daily Views</div></div>
+    </div>
+    <div class="hero-btns fade d4">
+      <a href="mailto:shyamneymar702@gmail.com" class="btn-r" onclick="playHire()">🕷️ Hire Me Now</a>
+      <a href="#work" class="btn-o">See My Work ↓</a>
+    </div>
+  </div>
+  <div class="hero-img-wrap fade d3">
+    <img src="spidey_studio.png" alt="Spider-Man editing studio" class="hero-studio-img">
+  </div>
+</section>
+
+<div class="web-div"></div>
+<div class="ticker"><div class="ticker-inner" id="ticker"></div></div>
+
+<!-- PROOF -->
+<div class="proof-bar">
+  <div class="proof-grid">
+    <div class="proof-item"><div class="proof-val">3<em>M+</em></div><div class="proof-label">Views in 20 Days</div></div>
+    <div class="proof-item"><div class="proof-val">82<em>K</em></div><div class="proof-label">Single Video</div></div>
+    <div class="proof-item"><div class="proof-val">85<em>+</em></div><div class="proof-label">Subs in 24 Hours</div></div>
+    <div class="proof-item"><div class="proof-val">800<em>+</em></div><div class="proof-label">Likes 13K Views</div></div>
+    <div class="proof-item"><div class="proof-val">50<em>K</em></div><div class="proof-label">Daily Views</div></div>
+    <div class="proof-item"><div class="proof-val">0<em>$</em></div><div class="proof-label">Ad Spend</div></div>
+  </div>
+</div>
+
+<!-- WORK WITH TABS -->
+<section id="work" class="work-section">
+  <div class="sec-tag">The Evidence</div>
+  <h2>MY BEST <em>WORK</em></h2>
+  <p style="font-size:14px;color:var(--muted);margin-top:10px;max-width:480px">Real views. Real subs. Real engagement. Zero paid promotion.</p>
+
+  <!-- TABS -->
+  <div class="work-tabs">
+    <button class="work-tab active" onclick="switchTab('thumbnails',this)" id="tab1">🖼️ Thumbnails</button>
+    <button class="work-tab" onclick="switchTab('videos',this)" id="tab2">▶️ My Videos</button>
+  </div>
+
+  <!-- THUMBNAILS PANEL -->
+  <div class="tab-panel active" id="panel-thumbnails">
+    <div class="thumb-grid">
+      <div class="thumb-card"><img src="simeone.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">Loop Viral</div><div class="thumb-ttl">Why Always Black? — Simeone</div></div></div>
+      <div class="thumb-card"><img src="actually.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">25,000+</div><div class="thumb-ttl">Olise Liverpool Roast</div></div></div>
+      <div class="thumb-card"><img src="negreira.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">33,000+</div><div class="thumb-ttl">The Negreira Files</div></div></div>
+      <div class="thumb-card"><img src="product.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">50,000+</div><div class="thumb-ttl">Messi — Just A Product?</div></div></div>
+      <div class="thumb-card"><img src="robbed.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">Viral</div><div class="thumb-ttl">Ballon d'Or Robbed?</div></div></div>
+      <div class="thumb-card"><img src="america.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">Trending</div><div class="thumb-ttl">America Don't Know Messi</div></div></div>
+      <div class="thumb-card"><img src="ucl.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">82,998</div><div class="thumb-ttl">UCL Record Broken</div></div></div>
+      <div class="thumb-card"><img src="fifa.png" class="thumb-img"><div class="thumb-overlay"><span>VIEW ↗</span></div><div class="thumb-info"><div class="thumb-views">Viral</div><div class="thumb-ttl">Your World Cup? $2,000</div></div></div>
+    </div>
+  </div>
+
+  <!-- VIDEOS PANEL -->
+  <div class="tab-panel" id="panel-videos">
+    <div class="videos-grid">
+      <div class="video-card">
+        <a href="https://youtube.com/shorts/WtRYgPE4GOY?si=li6GGCzdGeGiv03o" target="_blank" class="video-thumb-link">
+          <img src="simeone.png" style="width:100%;height:200px;object-fit:cover">
+          <div class="play-btn"><span>▶️</span></div>
+        </a>
+        <div class="video-info">
+          <div class="video-title">Why Simeone Always Wears Black</div>
+          <div class="video-stats">
+            <span class="video-stat">🔁 Loop Format</span>
+            <span class="video-stat">📈 Viral</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <a href="https://youtube.com/shorts/REgy-4GfkJ4?si=4bKRgIwOlUF4U2Dm" target="_blank" class="video-thumb-link">
+          <img src="actually.png" style="width:100%;height:200px;object-fit:cover">
+          <div class="play-btn"><span>▶️</span></div>
+        </a>
+        <div class="video-info">
+          <div class="video-title">Liverpool Wanted Olise — Bayern Laughed</div>
+          <div class="video-stats">
+            <span class="video-stat">👁 25,000+ Views</span>
+            <span class="video-stat">⚽ Funny</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <a href="https://youtube.com/shorts/0iLXTVH_jQQ" target="_blank" class="video-thumb-link">
+          <img src="negreira.png" style="width:100%;height:200px;object-fit:cover">
+          <div class="play-btn"><span>▶️</span></div>
+        </a>
+        <div class="video-info">
+          <div class="video-title">The Negreira Files</div>
+          <div class="video-stats">
+            <span class="video-stat">👁 33,000+ Views</span>
+            <span class="video-stat">🔥 Conspiracy</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <a href="https://youtube.com/shorts/-FbAPVSjkT8?si=nzKhTvI4cF8i_G3L" target="_blank" class="video-thumb-link">
+          <img src="last dance.png" style="width:100%;height:200px;object-fit:cover">
+          <div class="play-btn"><span>▶️</span></div>
+        </a>
+        <div class="video-info">
+          <div class="video-title">The Last Dance</div>
+          <div class="video-stats">
+            <span class="video-stat">👁 50,000+ Views</span>
+            <span class="video-stat">🇺🇸 US Viral</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="services-section">
+  <div class="sec-tag">Special Powers</div>
+  <h2>WHAT I <em>DO</em></h2>
+  <div class="svcs-grid">
+    <div class="svc"><div class="svc-bg-num">01</div><div class="svc-icon">⚡</div><div class="svc-name">SHORTS EDITING</div><div class="svc-desc">Ball Blitz and FutVibes style. Fast cuts. Music sync. Text slams. Retention engineered for US audiences. 24hr turnaround.</div><div class="svc-price">$15 <small>/ short</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+    <div class="svc"><div class="svc-bg-num">02</div><div class="svc-icon">🎯</div><div class="svc-name">THUMBNAIL DESIGN</div><div class="svc-desc">High CTR thumbnails built for US scroll behaviour. Torn paper, split screen, controversy format — proven to convert.</div><div class="svc-price">$5 <small>/ thumb</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+    <div class="svc"><div class="svc-bg-num">03</div><div class="svc-icon">📝</div><div class="svc-name">SCRIPT + METADATA</div><div class="svc-desc">30 sec script + title + description + tags + chapters + pinned comment. Complete upload-ready package in 30 mins.</div><div class="svc-price">$30 <small>/ pack</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+    <div class="svc"><div class="svc-bg-num">04</div><div class="svc-icon">🎬</div><div class="svc-name">FULL PRODUCTION</div><div class="svc-desc">Script + edit + thumbnail + metadata. Done-for-you. Send me a topic — receive a ready-to-upload short that performs.</div><div class="svc-price">$40 <small>/ video</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+    <div class="svc"><div class="svc-bg-num">05</div><div class="svc-icon">🔄</div><div class="svc-name">WEEKLY RETAINER</div><div class="svc-desc">3 complete videos per week. Scripts, edits, thumbnails, metadata. Your content machine. Cancel anytime.</div><div class="svc-price">$200 <small>/ week</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+    <div class="svc"><div class="svc-bg-num">06</div><div class="svc-icon">🔍</div><div class="svc-name">CHANNEL AUDIT</div><div class="svc-desc">Full analysis — titles, thumbnails, retention, metadata, posting schedule and US audience targeting. Actionable fixes.</div><div class="svc-price">$20 <small>/ audit</small></div><a href="mailto:shyamneymar702@gmail.com" class="hire-btn" onclick="playPayment()">HIRE FOR THIS ↗</a></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="about-section">
+  <div class="about-bg"></div>
+  <div class="about-overlay"></div>
+  <div class="sec-tag" style="position:relative;z-index:1">Origin Story</div>
+  <h2 style="position:relative;z-index:1">WHO IS <em>SPIDER</em>-EDITOR?</h2>
+  <div class="about-grid">
+    <div class="about-box">
+      <p>I run <strong>BeyondThePitch</strong> — a faceless football channel that hit <strong>3M views in 20 days</strong> targeting US audiences with conspiracy, storytelling and comment war content. Zero ad spend. Pure skill.</p>
+      <p>I write scripts on the <strong>Ball Blitz and FutVibes retention formula</strong>. My <strong>Lewandowski match reaction got 82,998 views</strong> posted immediately after the game. My Dembele keyframe video got <strong>800 likes on just 13,000 views.</strong></p>
+      <p>I know what makes football content go viral for <strong>American audiences in 2026.</strong> Because I built a channel that proves every single thing. Based in Nepal. RGB keyboard. Available to start today.</p>
+    </div>
+    <div>
+      <div class="skill-row"><span class="skill-name">YouTube Shorts Editing</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Thumbnail Design</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Script Writing</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">US Audience Targeting</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Retention Engineering</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Comment War Strategy</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Keyframe Motion Tracking</span><span class="skill-badge">ADVANCED ◆</span></div>
+      <div class="skill-row"><span class="skill-name">CapCut + Canva</span><span class="skill-badge">EXPERT ◆</span></div>
+      <div class="skill-row"><span class="skill-name">YouTube SEO + Metadata</span><span class="skill-badge">ADVANCED ◆</span></div>
+      <div class="skill-row"><span class="skill-name">Loop Format Videos</span><span class="skill-badge">ADVANCED ◆</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="contact-section" style="position:relative">
+  <div class="contact-glow"></div>
+  <div class="contact-inner">
+    <div class="sec-tag">Work With Me</div>
+    <div class="contact-headline">WITH GREAT CONTENT<br>COMES GREAT <em>RESULTS.</em></div>
+    <p class="contact-sub">3M views in 20 days. 82K on a single match reaction. Football content that actually performs for US audiences. Ready to start today.</p>
+    <a class="email-big" onclick="copyEmail()">shyamneymar702@gmail.com</a>
+    <div class="c-grid">
+      <a href="mailto:shyamneymar702@gmail.com" class="c-card" onclick="playClick()"><span class="c-icon">📧</span><div><div class="c-lbl">Email</div><div class="c-val">shyamneymar702@gmail.com</div></div></a>
+      <a href="https://www.youtube.com/@BeyondThePitch70270290" target="_blank" class="c-card" onclick="playClick()"><span class="c-icon">▶️</span><div><div class="c-lbl">YouTube</div><div class="c-val">@BeyondThePitch702</div></div></a>
+      <a href="https://www.upwork.com/freelancers/~017fcb27547a588142" target="_blank" class="c-card" onclick="playClick()"><span class="c-icon">💼</span><div><div class="c-lbl">Upwork</div><div class="c-val">Hire on Upwork</div></div></a>
+      <a href="https://x.com/pitchpatterns_" target="_blank" class="c-card" onclick="playClick()"><span class="c-icon">🐦</span><div><div class="c-lbl">Twitter / X</div><div class="c-val">@pitchpatterns_</div></div></a>
+    </div>
+    <a href="mailto:shyamneymar702@gmail.com?subject=I want to hire you&body=Hi, I found your portfolio and want to discuss a project." class="payment-btn" onclick="playPayment()">
+      🕷️ SHOOT YOUR SHOT — START PROJECT NOW
+    </a>
+  </div>
+</section>
+
+<footer>
+  <div class="f-logo">🕷️ INTO THE <em>EDIT</em> VERSE — BEYOND THE PITCH</div>
+  <div class="f-copy">© 2026 — Football Content Strategy — @pitchpatterns_</div>
+</footer>
+
+<script>
+// ===== CURSOR =====
+const dot=document.getElementById('cdot');
+const ring=document.getElementById('cring');
+const canvas=document.getElementById('wcanvas');
+const ctx=canvas.getContext('2d');
+function rc(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+rc();window.addEventListener('resize',rc);
+let mx=0,my=0,rx=0,ry=0;
+const trail=[];
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  dot.style.left=mx+'px';dot.style.top=my+'px';
+  trail.push({x:mx,y:my});
+  if(trail.length>22)trail.shift();
+});
+function animRing(){rx+=(mx-rx)*.13;ry+=(my-ry)*.13;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)}
+animRing();
+function drawWeb(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(trail.length<2){requestAnimationFrame(drawWeb);return}
+  for(let i=1;i<trail.length;i++){
+    const p1=trail[i-1],p2=trail[i],a=(i/trail.length)*.65;
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);
+    ctx.strokeStyle=`rgba(226,54,54,${a})`;ctx.lineWidth=(i/trail.length)*2.2;ctx.stroke();
+    if(i%3===0&&i>2){const p0=trail[i-3];ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p2.x,p2.y);ctx.strokeStyle=`rgba(226,54,54,${a*.2})`;ctx.lineWidth=.5;ctx.stroke()}
+  }
+  trail.forEach((p,i)=>{if(i%4===0){ctx.beginPath();ctx.arc(p.x,p.y,1.5,0,Math.PI*2);ctx.fillStyle=`rgba(226,54,54,${(i/trail.length)*.8})`;ctx.fill()}});
+  requestAnimationFrame(drawWeb);
+}
+drawWeb();
+document.addEventListener('click',e=>{
+  ring.style.transform='translate(-50%,-50%) scale(2.5)';ring.style.opacity='0';
+  setTimeout(()=>{ring.style.transform='translate(-50%,-50%) scale(1)';ring.style.opacity='1'},250);
+  for(let i=0;i<8;i++){
+    const line=document.createElement('div');
+    const angle=(i/8)*360;
+    line.style.cssText=`position:fixed;pointer-events:none;z-index:99997;width:2px;height:0;background:linear-gradient(to bottom,rgba(226,54,54,0.9),transparent);transform-origin:top center;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,0) rotate(${angle}deg);border-radius:2px;animation:bl .45s ease-out forwards`;
+    document.body.appendChild(line);setTimeout(()=>line.remove(),500);
+  }
+});
+const st=document.createElement('style');
+st.textContent='@keyframes bl{0%{height:0;opacity:1}100%{height:40px;opacity:0}}';
+document.head.appendChild(st);
+
+// ===== SOUND EFFECTS =====
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+let audioCtx;
+function getCtx(){if(!audioCtx)audioCtx=new AudioCtx();return audioCtx}
+
+function playClick(){
+  try{
+    const ac=getCtx();
+    const o=ac.createOscillator();const g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.frequency.setValueAtTime(800,ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(400,ac.currentTime+0.1);
+    g.gain.setValueAtTime(0.3,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.1);
+    o.start();o.stop(ac.currentTime+0.1);
+  }catch(e){}
+}
+
+function playPayment(){
+  try{
+    const ac=getCtx();
+    // Cash register / cha-ching sound
+    [600,800,1000,1200].forEach((freq,i)=>{
+      const o=ac.createOscillator();const g=ac.createGain();
+      o.connect(g);g.connect(ac.destination);
+      o.frequency.value=freq;
+      o.type='triangle';
+      const t=ac.currentTime+i*0.08;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.3,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.15);
+      o.start(t);o.stop(t+0.15);
+    });
+  }catch(e){}
+}
+
+function playHire(){
+  try{
+    const ac=getCtx();
+    // Web shoot sound
+    const o=ac.createOscillator();const g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.frequency.setValueAtTime(200,ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(1200,ac.currentTime+0.15);
+    o.type='sawtooth';
+    g.gain.setValueAtTime(0.2,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.2);
+    o.start();o.stop(ac.currentTime+0.2);
+  }catch(e){}
+}
+
+// ===== TABS =====
+function switchTab(tab,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.work-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  el.classList.add('active');
+  playClick();
+}
+
+// ===== TICKER =====
+const items=['VIRAL FOOTBALL CONTENT','3M VIEWS IN 20 DAYS','SHORTS EDITING','THUMBNAIL DESIGN','50K DAILY VIEWS','BALL BLITZ STYLE','FUTVIBES ENERGY','BEYOND THE 90 MINS','US AUDIENCE TARGETING','WORLD CUP 2026','INTO THE EDIT VERSE','82K SINGLE VIDEO'];
+const t=document.getElementById('ticker');
+const h=items.map(i=>`<span class="t-item">${i} <span style="color:rgba(255,255,255,0.3)">🕷️</span></span>`).join('');
+t.innerHTML=h+h;
+
+// ===== COPY EMAIL =====
+function copyEmail(){
+  navigator.clipboard.writeText('shyamneymar702@gmail.com').then(()=>{
+    const el=document.getElementById('toast');el.classList.add('show');
+    playPayment();
+    setTimeout(()=>el.classList.remove('show'),2000);
+  });
+}
+
+// ===== FLOATING PARTICLES =====
+const pc=document.getElementById('particles');
+for(let i=0;i<15;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  const size=Math.random()*3+1;
+  p.style.cssText=`
+    left:${Math.random()*100}%;
+    width:${size}px;height:${size}px;
+    animation-duration:${8+Math.random()*12}s;
+    animation-delay:${Math.random()*10}s;
+    opacity:${0.2+Math.random()*0.3};
+    background:${Math.random()>0.5?'var(--red)':'var(--blue)'};
+  `;
+  pc.appendChild(p);
+}
+
+// ===== SMOOTH SCROLL =====
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth'})});
+});
+</script>
+</body>
+</html>
